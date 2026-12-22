@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IntentPath>../Assets/Sequor/IntentPrediction</IntentPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(UNITY_CORE_MODULE)</HintPath>
+    </Reference>
+    <Compile Include="$(IntentPath)/*.cs" Exclude="$(IntentPath)/IntentPredictionManager.cs" />
+    <None Include="../Assets/StreamingAssets/intent_model_weights.json" Link="intent_model_weights.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckUnity" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(UNITY_CORE_MODULE)')">
+    <Error Text="Set UNITY_CORE_MODULE to the full path of UnityEngine.CoreModule.dll from the Unity editor." />
+  </Target>
+</Project>
