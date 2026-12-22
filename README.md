@@ -8,6 +8,8 @@ Sequor adapts a remote collaborator's avatar movement to the layout of your mixe
 
 https://github.com/user-attachments/assets/7d47eca1-2fc7-4d60-9449-c4ef50cefd4c
 
+[Watch on YouTube (HD)](https://youtu.be/zHR2Q_31yTo)
+
 ## Publications
 
 **[Sequor: On-the-Fly Avatar Movement Adaptation Across Heterogeneous MR Spaces](https://aochen-jiao.github.io/files/Sequor_CHI27.pdf)**<br>
