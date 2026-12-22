@@ -42,7 +42,7 @@ May 10–14, 2027 · Pittsburgh, PA, USA · ACM · 27 pages · DOI `10.1145/3856
 
 ## Contact person
 
-[Aochen Jiao](https://github.com/aochen-jiao) · The University of Sydney
+[Aochen Jiao](https://aochen-jiao.github.io) · The University of Sydney
 
 ## Requirements
 
