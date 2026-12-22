@@ -191,7 +191,7 @@ namespace TryAR.MarkerTracking
             if (_detectedMarkerIds != null)
                 _detectedMarkerIds.Dispose();
 
-            // [修改] 增加 null 检查
+            // Check that the corner list exists before releasing its entries.
             if (_detectedMarkerCorners != null)
             {
                 foreach (var corner in _detectedMarkerCorners)
@@ -202,7 +202,7 @@ namespace TryAR.MarkerTracking
                 _detectedMarkerCorners.Clear();
             }
 
-            // [修改] 增加 null 检查
+            // The rejected candidate list may be null if initialization stopped early.
             if (_rejectedMarkerCandidates != null)
             {
                 foreach (var rejectedCorner in _rejectedMarkerCandidates)

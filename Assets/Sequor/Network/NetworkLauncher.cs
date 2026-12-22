@@ -13,20 +13,20 @@ namespace TryAR.Network
         // ── Inspector ─────────────────────────────────────────────────────────
 
         [Header("Room Settings")]
-        [Tooltip("两台 Quest 必须使用完全相同的房间名。")]
+        [Tooltip("Use exactly the same session name on both Quest headsets.")]
         [SerializeField] private string _sessionName = "sequor-demo";
 
         [Header("Behavior")]
-        [Tooltip("勾选后 Start() 时自动连接，取消则需外部调用 Connect()。")]
+        [Tooltip("Connect automatically in Start(). When disabled, call Connect() explicitly.")]
         [SerializeField] private bool _autoConnectOnStart = true;
 
-        [Tooltip("连接失败后等待几秒重试。0 = 不重试。")]
+        [Tooltip("Seconds to wait before retrying a failed connection. Set to 0 to disable retries.")]
         [SerializeField] private float _reconnectDelaySec = 5f;
 
-        // ── 单例 ──────────────────────────────────────────────────────────────
+        // ── Singleton ──────────────────────────────────────────────────────────
         public static NetworkLauncher Instance { get; private set; }
 
-        // ── 状态 ──────────────────────────────────────────────────────────────
+        // ── Connection state ───────────────────────────────────────────────────
         public NetworkRunner Runner        { get; private set; }
         public bool          IsConnected   => Runner != null && Runner.IsRunning;
         public PlayerRef     LocalPlayer   => Runner != null ? Runner.LocalPlayer : default;
@@ -35,13 +35,13 @@ namespace TryAR.Network
         private readonly HashSet<PlayerRef> _remotePlayers = new HashSet<PlayerRef>();
         private bool _isConnecting;
 
-        // ── 事件（主线程触发）────────────────────────────────────────────────
+        // ── Events raised on the main thread ───────────────────────────────────
         public event Action          OnConnected;
         public event Action          OnDisconnected;
         public event Action<PlayerRef> OnRemotePlayerJoined;
         public event Action<PlayerRef> OnRemotePlayerLeft;
 
-        // ── 生命周期 ──────────────────────────────────────────────────────────
+        // ── Lifecycle ──────────────────────────────────────────────────────────
 
         private void Awake()
         {
@@ -62,9 +62,9 @@ namespace TryAR.Network
             Runner?.Shutdown();
         }
 
-        // ── 公开 API ──────────────────────────────────────────────────────────
+        // ── Public API ─────────────────────────────────────────────────────────
 
-        /// <summary>启动 Fusion 并加入固定房间。</summary>
+        /// <summary>Start Fusion and join the configured session.</summary>
         public async Task Connect()
         {
             if (Runner != null || _isConnecting)
@@ -78,7 +78,7 @@ namespace TryAR.Network
 
             try
             {
-                // NetworkRunner 挂在同一个 GameObject 上即可，不需要场景同步管理器。
+                // Attach the runner to this GameObject. This session does not use a network scene manager.
                 Runner = gameObject.GetComponent<NetworkRunner>() ?? gameObject.AddComponent<NetworkRunner>();
                 Runner.ProvideInput = false;
                 Runner.AddCallbacks(this);
@@ -116,7 +116,7 @@ namespace TryAR.Network
             }
         }
 
-        /// <summary>断开当前连接。</summary>
+        /// <summary>Disconnect from the current session.</summary>
         public void Disconnect()
         {
             Runner?.Shutdown();
@@ -168,7 +168,7 @@ namespace TryAR.Network
             SyncDataBridge.Instance?.HandleReliableData(player, key, data);
         }
 
-        // ── 必须实现的空接口方法 ──────────────────────────────────────────────
+        // ── Unused callbacks required by INetworkRunnerCallbacks ───────────────
 
         public void OnInput(NetworkRunner runner, NetworkInput input) { }
         public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }

@@ -1,18 +1,18 @@
 // =============================================================================
 // AvatarDataSender.cs
-// 发送端 — 读取本地数据并同步给对端 Quest。
+// Samples local tracking data and sends it to the other Quest headset.
 //
-// 发送内容：
-//   1. RoomInitPayload（一次性）— 只有按 A 正式开始录制后才发送
-//   2. MotionFramePayload（Fusion 最新状态）— 正式录制期间持续更新本地网络 relay
+// The sender publishes two types of data.
+//   1. RoomInitPayload sends the room layout once when capture starts with A.
+//   2. MotionFramePayload updates the local Fusion relay throughout capture.
 //
-// 注意：
-//   Unity/XR/Camera API 仍然只能在主线程读取，因此这里不能像推理线程那样把采样放到后台线程。
-//   当前实现：
-//     - Update() 负责采样和更新“最新快照 mailbox”
-//     - FusionMotionFrameRelay 在 Fusion 网络 tick 上复制最新状态
+// Threading
+//   Unity, XR and camera APIs must be read on the main thread.
+//   Inference can run on a worker thread. Sampling and replication work as follows.
+//     - Update() samples the latest motion and replaces the previous snapshot.
+//     - FusionMotionFrameRelay copies the latest state on each network tick.
 //
-// RoomInit 仍通过 SyncDataBridge 的 reliable 流发送。
+// SyncDataBridge sends RoomInit over Fusion's reliable data stream.
 // =============================================================================
 
 using System;
@@ -32,25 +32,25 @@ namespace TryAR.Network
         // ── Inspector ─────────────────────────────────────────────────────────
 
         [Header("Data Sources")]
-        [Tooltip("场景中的 ChArUcoTrackingAppCoordinator 组件。")]
+        [Tooltip("ChArUcoTrackingAppCoordinator in this scene.")]
         [SerializeField] private ChArUcoTrackingAppCoordinator _coordinator;
 
-        [Tooltip("场景中的 IntentPredictionManager 组件。留空则自动从 coordinator 上查找。")]
+        [Tooltip("IntentPredictionManager in this scene. Leave empty to use the coordinator's manager.")]
         [SerializeField] private IntentPredictionManager _intentManager;
 
-        [Tooltip("左手/左控制器的世界空间 pose source。留空则自动查找 XR rig 里的 hand/controller anchor。")]
+        [Tooltip("World-space pose source for the left hand or controller. Leave empty to find its anchor on the XR rig.")]
         [SerializeField] private Transform _leftHandPoseSource;
 
-        [Tooltip("右手/右控制器的世界空间 pose source。留空则自动查找 XR rig 里的 hand/controller anchor。")]
+        [Tooltip("World-space pose source for the right hand or controller. Leave empty to find its anchor on the XR rig.")]
         [SerializeField] private Transform _rightHandPoseSource;
 
-        [Tooltip("优先使用 XRNode.LeftHand/RightHand；失败时才 fallback 到场景里的 hand/controller anchor。")]
+        [Tooltip("Read XRNode.LeftHand and XRNode.RightHand first. Fall back to the hand or controller anchors if tracking is unavailable.")]
         [SerializeField] private bool _preferXrNodeHandPose = true;
 
         [Header("Finger Tracking")]
-        [Tooltip("从 Meta/OVR hand tracking 读取五根手指的弯曲程度，用于远端 avatar 的手指骨骼。")]
+        [Tooltip("Read curl values for all five fingers from Meta/OVR hand tracking to animate the remote avatar's fingers.")]
         [SerializeField] private bool _enableFingerTracking = true;
-        [Tooltip("开启后只有 high confidence 的 hand tracking 才会同步手指。")]
+        [Tooltip("Only synchronize finger poses when hand tracking reports high confidence.")]
         [SerializeField] private bool _requireHighConfidenceFingers = false;
         [SerializeField] private float _fingerCurlOpenAngle = 12f;
         [SerializeField] private float _fingerCurlClosedAngle = 85f;
@@ -68,7 +68,7 @@ namespace TryAR.Network
         [SerializeField] private float _bodyTrackingDiagnosticLogSeconds = 2.0f;
 
         [Header("Debug")]
-        [Tooltip("每次采样 MotionFrame 都打印 Log（调试用，性能较低）。")]
+        [Tooltip("Log each motion sample for debugging. This can reduce performance.")]
         [SerializeField] private bool _verboseLogs = false;
         [SerializeField] private bool _showBodyTrackingHud = false;
         [SerializeField] private float _bodyTrackingHudDistance = 0.75f;
@@ -119,10 +119,10 @@ namespace TryAR.Network
         [SerializeField] private float _turnInPlaceBodyFollowSeconds = 0.26f;
         [SerializeField] private float _turnInPlaceMaxBodyYawSpeedDegrees = 160f;
 
-        // ── 内部状态 ──────────────────────────────────────────────────────────
+        // ── Internal state ─────────────────────────────────────────────────────
 
         private bool  _roomInitSent    = false;
-        private bool  _calibratedOnce  = false;   // 记录是否已首次完成校准
+        private bool  _calibratedOnce  = false;   // Whether the first calibration has completed.
         private bool  _recordingSessionActive = false;
         private float _lastAutoWireAttemptTime = float.NegativeInfinity;
 
@@ -180,7 +180,7 @@ namespace TryAR.Network
         private int _sittingLogLinesSinceFlush;
         private const int SittingLogFlushInterval = 30;
 
-        // 与 ChArUcoTrackingAppCoordinator 内部相同的 JSON 结构（镜像）
+        // Mirrors the room settings JSON structure in ChArUcoTrackingAppCoordinator.
         [Serializable] private class RoomSettingFile   { public string updatedAt; public RoomMarkerEntry[] markers; }
         [Serializable] private class RoomMarkerEntry
         {
@@ -197,7 +197,7 @@ namespace TryAR.Network
             public string semanticDescription;
         }
 
-        // ── 生命周期 ──────────────────────────────────────────────────────────
+        // ── Lifecycle ──────────────────────────────────────────────────────────
 
         private void Start()
         {
@@ -226,17 +226,17 @@ namespace TryAR.Network
 
             if (_coordinator == null) return;
 
-            // ── 等待校准完成 ──────────────────────────────────────────────────
+            // ── Wait for calibration ───────────────────────────────────────────
             if (!_coordinator.IsCalibrated) return;
 
-            // ── 校准刚完成时的一次性初始化 ────────────────────────────────────
+            // ── Initialize once after calibration ──────────────────────────────
             if (!_calibratedOnce)
             {
                 _calibratedOnce = true;
                 _roomInitSent   = false;
                 Debug.Log("[Sender] Calibration detected — waiting for formal recording to start before sending.");
 
-                // 如果 intent manager 还没有引用，再试一次
+                // Retry binding the intent manager if it was unavailable at startup.
                 if (_intentManager == null)
                     _intentManager = _coordinator.IntentPredictionManagerRef;
             }
@@ -267,7 +267,7 @@ namespace TryAR.Network
                 Debug.Log("[Sender] Formal recording started — enabling RoomInit and MotionFrame sending.");
             }
 
-            // ── 发送 Room Init（房间布置）───────────────────────────────────
+            // ── Send the room layout ───────────────────────────────────────────
             if (!_roomInitSent)
                 TrySendRoomInit();
 
@@ -281,10 +281,10 @@ namespace TryAR.Network
         private void TrySendRoomInit()
         {
             var bridge = SyncDataBridge.Instance;
-            if (bridge == null) return;   // 网络还没就绪，下帧再试
+            if (bridge == null) return;   // Retry next frame when the bridge is ready.
 
             string filePath = Path.Combine(Application.persistentDataPath, "RoomSetting.json");
-            if (!File.Exists(filePath)) return;   // 还没做 inspection，正常情况
+            if (!File.Exists(filePath)) return;   // The file is created after the first inspection.
 
             try
             {
@@ -331,7 +331,7 @@ namespace TryAR.Network
         {
             if (Camera.main == null) return;
 
-            // ── 头部位姿（相对校准原点）──────────────────────────────────────
+            // ── Head pose relative to the calibration origin ───────────────────
             Pose      origin = _coordinator.CalibrationOriginPose;
             Transform head   = Camera.main.transform;
             Quaternion invRot = Quaternion.Inverse(origin.rotation);
@@ -339,14 +339,14 @@ namespace TryAR.Network
             Vector3    relPos = invRot * (head.position - origin.position);
             Quaternion relRot = invRot * head.rotation;
 
-            // ── 速度（相对校准原点坐标系）────────────────────────────────────
+            // ── Velocities in the calibrated coordinate frame ──────────────────
             InputDevice headDevice = InputDevices.GetDeviceAtXRNode(XRNode.Head);
             headDevice.TryGetFeatureValue(CommonUsages.deviceVelocity,        out Vector3 rawVel);
             headDevice.TryGetFeatureValue(CommonUsages.deviceAngularVelocity, out Vector3 rawAngVel);
             Vector3 relVel    = invRot * rawVel;
             Vector3 relAngVel = invRot * rawAngVel;
 
-            // ── 意图推理结果 ──────────────────────────────────────────────────
+            // ── Intent prediction ──────────────────────────────────────────────
             IntentPredictionResult intent = _intentManager?.LatestResult;
             var markerIds = _coordinator.IntentTargetMarkerIds;
 
@@ -380,14 +380,14 @@ namespace TryAR.Network
                 payload.topTargetMarkerId = (topIdx >= 0 && topIdx < markerIds.Count)
                     ? markerIds[topIdx] : -1;
 
-                // 克隆数组以避免后台线程竞态
+                // Copy the probabilities so the packet has its own snapshot.
                 payload.targetProbs = intent.TargetProbs != null
                     ? (float[])intent.TargetProbs.Clone()
                     : null;
             }
             else
             {
-                // 意图模型还未就绪（未完成 inspection / 权重未加载）
+                // Inspection or weight loading may still be pending. Report idle until a result is available.
                 payload.idleProb          = 1f;
                 payload.walkGateOpen      = false;
                 payload.topTargetIndex    = -1;
@@ -2372,7 +2372,7 @@ namespace TryAR.Network
 
         private static int BoolToInt(bool value) => value ? 1 : 0;
 
-        // ── 工具 ──────────────────────────────────────────────────────────────
+        // ── Helpers ────────────────────────────────────────────────────────────
 
         public void Configure(ChArUcoTrackingAppCoordinator coordinator, IntentPredictionManager intentManager = null)
         {

@@ -1,12 +1,12 @@
 // =============================================================================
 // NetworkRuntimeBootstrap.cs
-// 运行时自动创建网络所需组件，减少场景手工配置。
+// Creates missing networking components at runtime to simplify scene setup.
 //
-// 当前项目只有一个主场景，且目标是“同一 APK 双端运行”。因此直接在启动时确保：
-//   1. 存在一个持久化的 NetworkLauncher + SyncDataBridge + FusionMotionFrameSpawner
-//   2. 存在一个 AvatarDataSender，并自动指向场景里的 coordinator
-//   3. 存在一个 ReceivedDataDisplay，用于接收侧 HUD 验证
-//   4. 存在一个 RemoteAvatarVisualizer，用于在本地布局中驱动远端 avatar
+// The same build runs on both headsets. At startup, it ensures the scene has
+//   1. A persistent NetworkLauncher with SyncDataBridge and FusionMotionFrameSpawner.
+//   2. An AvatarDataSender linked to the scene's coordinator.
+//   3. A ReceivedDataDisplay for inspecting incoming data in the HUD.
+//   4. A RemoteAvatarVisualizer to drive the remote avatar in the local room.
 // =============================================================================
 
 using IntentPrediction;

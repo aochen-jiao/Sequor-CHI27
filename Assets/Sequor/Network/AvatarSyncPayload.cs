@@ -1,10 +1,10 @@
 // =============================================================================
 // AvatarSyncPayload.cs
-// 网络传输的数据结构，无 Photon Fusion 依赖。
+// Network payloads with no dependency on Photon Fusion.
 //
-// 两种消息类型：
-//   RoomInitPayload   — 连接建立后发送一次，同步本地房间的 marker 布置
-//   MotionFramePayload — 作为 Fusion 最新状态同步的数据载体，包含头部运动 + 意图推理结果
+// The protocol uses two message types.
+//   RoomInitPayload shares the local marker layout when capture starts.
+//   MotionFramePayload carries the latest head motion and intent estimates through Fusion.
 // =============================================================================
 
 using System;
@@ -29,12 +29,12 @@ namespace TryAR.Network
     }
 
     // -------------------------------------------------------------------------
-    // 房间初始化（一次性）
+    // Room initialization
     // -------------------------------------------------------------------------
 
     /// <summary>
-    /// 在建立连接或房间布置更新后，将本地 ArUco marker 位置同步给对端。
-    /// 所有位置/旋转均相对于本地 ChArUco 校准原点。
+    /// Shares the local ArUco marker layout with the other headset.
+    /// Marker positions and rotations are relative to the local ChArUco origin.
     /// </summary>
     [Serializable]
     public class RoomInitPayload
@@ -44,7 +44,7 @@ namespace TryAR.Network
         public MarkerData[] markers;
     }
 
-    /// <summary>单个 ArUco marker 的位姿（相对校准原点）。</summary>
+    /// <summary>Pose of one ArUco marker relative to the calibration origin.</summary>
     [Serializable]
     public class MarkerData
     {
@@ -54,13 +54,13 @@ namespace TryAR.Network
     }
 
     // -------------------------------------------------------------------------
-    // 运动帧（持续高频）
+    // Continuous motion updates
     // -------------------------------------------------------------------------
 
     /// <summary>
-    /// 作为远端“最新状态”快照被同步。
-    /// 包含头部 6-DOF 位姿、速度，以及意图推理概率分布。
-    /// 所有位置/旋转均相对于本地 ChArUco 校准原点。
+    /// A snapshot of the sender's latest state.
+    /// Includes the six-degree-of-freedom head pose, velocities and intent distribution.
+    /// Head pose and velocities use the local ChArUco frame. Body offsets are described below.
     /// </summary>
     [Serializable]
     public class MotionFramePayload
@@ -68,18 +68,18 @@ namespace TryAR.Network
         public string messageType = "motion_frame";
         public long   timestampMs;
 
-        // 头部位姿（相对校准原点）
+        // Head pose relative to the calibration origin.
         public float headPosX, headPosY, headPosZ;
         public float headRotX, headRotY, headRotZ, headRotW;
         public float headLookYawDeg, headLookPitchDeg, headLookConfidence;
         public float bodyFacingYawDeg, turnInPlaceConfidence;
-        // 手部目标：位置是相对发送端 body-facing/head 的 body-local offset，不是房间绝对坐标。
+        // Hand positions are offsets from the head in the sender's body-facing frame.
         public bool leftHandTracked, rightHandTracked;
         public float leftHandPosX, leftHandPosY, leftHandPosZ;
         public float leftHandRotX, leftHandRotY, leftHandRotZ, leftHandRotW;
         public float rightHandPosX, rightHandPosY, rightHandPosZ;
         public float rightHandRotX, rightHandRotY, rightHandRotZ, rightHandRotW;
-        // 手指 curl：0 = 伸直，1 = 完全弯曲。顺序为 Thumb/Index/Middle/Ring/Pinky。
+        // Finger curl ranges from 0 (straight) to 1 (fully bent), ordered thumb, index, middle, ring, pinky.
         public bool leftFingersTracked, rightFingersTracked;
         public float leftThumbCurl, leftIndexCurl, leftMiddleCurl, leftRingCurl, leftPinkyCurl;
         public float rightThumbCurl, rightIndexCurl, rightMiddleCurl, rightRingCurl, rightPinkyCurl;
@@ -111,28 +111,28 @@ namespace TryAR.Network
         public float rightLowerLegPosX, rightLowerLegPosY, rightLowerLegPosZ;
         public float rightFootPosX, rightFootPosY, rightFootPosZ;
 
-        // 线速度 / 角速度（相对校准原点坐标系）
+        // Linear and angular velocities in the calibrated frame.
         public float velX, velY, velZ;
         public float angVelX, angVelY, angVelZ;
 
-        // 意图推理输出
-        public float idleProb;          // P(用户处于 idle 状态)
-        public float confidence;         // 0~1，预测置信度
-        public float directedness;       // 0~1，运动目标性
-        public bool  walkGateOpen;       // 发送端本地推理的 walk gate 决策
-        public float targetEntropy;      // 目标分布的信息熵
-        public int   topTargetIndex;     // 最可能目标的 index（-1 = idle）
-        public int   topTargetMarkerId;  // 最可能目标对应的 marker ID（-1 = idle）
-        public int[] targetMarkerIds;    // 与 targetProbs 一一对应的 marker ID 顺序
-        public float[] targetProbs;      // 各目标概率数组，长度与本地 marker 数量一致
+        // Intent prediction
+        public float idleProb;          // Probability that the user is idle.
+        public float confidence;         // Prediction confidence in [0, 1].
+        public float directedness;       // Strength of goal-directed motion in [0, 1].
+        public bool  walkGateOpen;       // Walking gate state inferred on the sender.
+        public float targetEntropy;      // Normalized entropy of the destination probabilities.
+        public int   topTargetIndex;     // Index of the most likely destination, or -1 if unavailable.
+        public int   topTargetMarkerId;  // Marker ID of the most likely destination, or -1 if unavailable.
+        public int[] targetMarkerIds;    // Marker IDs in the same order as targetProbs.
+        public float[] targetProbs;      // One probability per source destination.
 
-        // 语义交互状态（发送端识别，接收端 retarget）
+        // The sender detects interactions and the receiver adapts them to local objects.
         public int semanticTargetMarkerId = -1;
         public int remotePoseState = (int)RemotePoseState.Standing;
         public int remoteInteractionState = (int)RemoteInteractionState.None;
         public float interactionConfidence;
 
-        // ── 便捷方法 ─────────────────────────────────────────────────────────
+        // ── Convenience methods ────────────────────────────────────────────────
 
         public Vector3    HeadPosition => new Vector3(headPosX, headPosY, headPosZ);
         public Quaternion HeadRotation => new Quaternion(headRotX, headRotY, headRotZ, headRotW);

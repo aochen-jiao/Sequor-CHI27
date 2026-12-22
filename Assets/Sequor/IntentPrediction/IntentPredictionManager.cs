@@ -13,7 +13,7 @@
 //
 // Usage:
 //   1. Attach to a persistent GameObject.
-//   2. Assign targetTransforms (same order as training).
+//   2. Assign targetTransforms in the order used for the output probabilities.
 //   3. Each frame call AddSensorFrame() with head-tracking data.
 //   4. Read LatestResult or subscribe to OnNewResult.
 
@@ -32,7 +32,7 @@ namespace IntentPrediction
         [Tooltip("JSON file name WITHOUT extension, placed in Assets/StreamingAssets/")]
         public string weightsFileName = "intent_model_weights";
 
-        [Tooltip("Scene transforms of all navigation targets — order must match training.")]
+        [Tooltip("Navigation targets in the same order as the output probabilities.")]
         public Transform[] targetTransforms;
 
         [Tooltip("When enabled, uses target local positions instead of world positions for inference.")]
@@ -58,9 +58,9 @@ namespace IntentPrediction
         private readonly object _reinitLock = new object();
 
         /// <summary>
-        /// Change the active target set at runtime without restarting the thread.
-        /// The background thread will reinitialise on the next inference cycle,
-        /// resetting the HMM belief state.  Safe to call from the main thread.
+        /// Assign targets on the main thread. Once inference starts, keep the
+        /// target count and ordering fixed. Replacing transforms does not resize
+        /// the shared buffer or reset the belief for new marker identities.
         /// </summary>
         public void SetTargets(Transform[] newTargets)
         {

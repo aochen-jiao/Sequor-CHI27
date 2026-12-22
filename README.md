@@ -6,17 +6,29 @@ Sequor adapts a remote user's movement to a room with a different layout. The so
 
 This repository contains the **Unity runtime source and deployed model weights**. You can run the [inference check](#check-inference-without-a-headset) with a Unity installation and .NET. The two-headset system requires a host Unity scene, SDKs and a Photon Fusion app. Scenes, avatar models, animations, credentials, training data and participant recordings are excluded.
 
-## How it works
+## How Sequor works
 
-| Stage | Entry points |
-| --- | --- |
-| Room registration | [ChArUcoTrackingAppCoordinator](Assets/Sequor/ChArUcoTrackingAppCoordinator.cs) establishes a local origin, inspects markers and sets the targets. |
-| Source inference | [OnlineFeatureExtractor](Assets/Sequor/IntentPrediction/OnlineFeatureExtractor.cs) computes 10 features per target and 8 motion features. [IntentInferenceEngine](Assets/Sequor/IntentPrediction/IntentInferenceEngine.cs) scores destinations and updates a hidden Markov model with a forward filter. |
-| Live updates | [AvatarDataSender](Assets/Sequor/Network/AvatarDataSender.cs) samples motion. [SyncDataBridge](Assets/Sequor/Network/SyncDataBridge.cs) sends room registration data and [FusionMotionFrameRelay](Assets/Sequor/Network/FusionMotionFrameRelay.cs) replicates the latest state, with up to 16 targets. |
-| Local movement | [RemoteAvatarVisualizer](Assets/Sequor/Network/RemoteAvatarVisualizer.cs) matches IDs, smooths updates, blends motion and intent, and runs local A* planning once a goal has sustained support. It also handles sitting and object interactions. |
-| Embodiment | [RemoteAvatarHumanoidLookAtIK](Assets/Sequor/Network/RemoteAvatarHumanoidLookAtIK.cs) retargets the head, upper body and hands. |
+Section 3.3 and Figure 4 of the paper describe three stages. The implementation details are in Appendices A.1 and A.3.
 
-The [prediction result](Assets/Sequor/IntentPrediction/IntentPredictionResult.cs) reports the idle probability separately from the destination probabilities, which sum to one. The receiver renormalizes probabilities across matched targets. This allows the same chair to be on the left in one room and on the right in the other.
+### 1. Source-side inference
+
+[OnlineFeatureExtractor](Assets/Sequor/IntentPrediction/OnlineFeatureExtractor.cs) keeps up to 160 frames of head motion and computes 10 features per candidate and 8 global motion features. [IntentInferenceEngine](Assets/Sequor/IntentPrediction/IntentInferenceEngine.cs) scores candidates using learned target statistics. A neural network estimates the probability of navigating toward a goal. A hidden Markov model combines this evidence across frames using a forward update and exponential smoothing.
+
+The [prediction result](Assets/Sequor/IntentPrediction/IntentPredictionResult.cs) reports idle probability separately from the destination probabilities, which sum to one. **Confidence** describes how strongly the distribution favors one destination. **Directedness** combines evidence of navigation, concentration of the destination probabilities, current motion and recent stability. The receiver uses directedness to steer the avatar. Confidence is available for diagnostics.
+
+### 2. Cross-space mapping
+
+[ChArUcoTrackingAppCoordinator](Assets/Sequor/ChArUcoTrackingAppCoordinator.cs) registers the local room and averages observations of each object marker. [SyncDataBridge](Assets/Sequor/Network/SyncDataBridge.cs) sends the target map over Photon Fusion's reliable channel. [AvatarDataSender](Assets/Sequor/Network/AvatarDataSender.cs) and [FusionMotionFrameRelay](Assets/Sequor/Network/FusionMotionFrameRelay.cs) share the latest motion, target probabilities, idle probability, confidence, entropy, directedness and walking gate state. The relay supports up to 16 destinations.
+
+The receiver matches marker IDs and renormalizes probabilities over shared destinations. A chair can be on the left in one room and on the right in the other. For initial placement, each room's center is the centroid of its targets. Its scale is their mean horizontal distance from that center. The receiver scales the user's offset from the source center by the receiver-to-source scale ratio and adds it to the local center (Equation 9).
+
+### 3. Receiver-side avatar locomotion
+
+[RemoteAvatarVisualizer](Assets/Sequor/Network/RemoteAvatarVisualizer.cs) combines directions to local targets, weighted by their probabilities. Directedness scales this cue. A smoothed walking gate blends it with the source user's horizontal velocity (Equations 10–11). This lets the avatar start moving before a route is selected.
+
+With the default settings, a leading target needs 1.5 seconds of accumulated support to trigger local planning. Support builds when its probability is at least 0.45, idle probability is below 0.6 and directedness exceeds 0.05. A sustained change of leader or weak support can release the route after 0.5 seconds. The planner takes a clear direct path or searches a local roadmap with A*. If the search fails, it steers toward the goal with local obstacle avoidance.
+
+The avatar adjusts its speed using the estimated time the source user needs to reach the leading target. Directedness controls the strength of this adjustment. The visualizer also handles sitting and object interactions. [RemoteAvatarHumanoidLookAtIK](Assets/Sequor/Network/RemoteAvatarHumanoidLookAtIK.cs) retargets the head, upper body and hands.
 
 ## Check inference without a headset
 
@@ -27,7 +39,7 @@ export UNITY_CORE_MODULE="/Applications/Unity/Hub/Editor/6000.3.9f1/Unity.app/Co
 dotnet run --project Tests/Inference.csproj
 ```
 
-The [check](Tests/Inference.cs) feeds synthetic head poses into the feature extractor and inference engine using the [shipped weights](Assets/StreamingAssets/intent_model_weights.json). Expect five `PASS` lines for 1, 2, 4, 5 and 16 candidates. It checks initial idle detection, probability ranges, normalization and the selected destination during forward motion. It does not exercise tracking, networking or avatar rendering.
+The [check](Tests/Inference.cs) feeds synthetic head poses into the feature extractor and inference engine using the [shipped weights](Assets/StreamingAssets/intent_model_weights.json). Expect five `PASS` lines for 1, 2, 4, 5 and 16 candidates. It checks initial idle detection, probability ranges, normalization and the selected destination during forward motion. This small check covers inference only. The Monte Carlo evaluation in Section 3.2 and Appendix A.2 used a separate protocol. Its simulation scripts and study data are outside this release.
 
 ## Integrate with a Quest scene
 
@@ -43,11 +55,17 @@ The source project used Unity 6000.3.9f1 with Android support, Meta Quest 3, Met
 
 ### Calibrate and connect
 
-Use the `DICT_4X4_50` dictionary. The default ChArUco board is 5 × 4 squares, with 50 mm squares and 30 mm markers. The separate ArUco object markers are 100 mm wide. Match IDs across rooms. The default layout uses chairs 0 and 1, round table 2, rectangular bin 3, optional target 4 and local floor reference 5. The floor is excluded from destination inference.
+**Orient the ChArUco boards consistently in both rooms.** The receiver interprets source velocity along its own axes without applying a cross-room rotation. The direction toward a destination comes from its local marker position (Appendix A.3.2).
+
+Use the `DICT_4X4_50` dictionary. The default ChArUco board is 5 × 4 squares, with 50 mm squares and 30 mm markers. The separate ArUco object markers are 100 mm wide. Match marker IDs across rooms.
+
+Study 1 used four objects in each room. The default configuration assigns IDs 0 and 1 to the two chairs, 2 to the round table and 3 to the trash bin. ID 4 is available for an optional extra target. Place ID 5 flat on the floor in each room. It provides a local height reference and is excluded from destination inference.
 
 1. In each room, face the board and hold still until calibration completes.
 2. Press **B** to inspect the room. Scan the floor marker and at least one shared target. For chairs, center the marker on the seat with the top edge toward the chair back. Press **B** again to save the room layout.
 3. Press **A** on both devices to start capture and transmission. Walk toward a shared object and check the remote avatar in the other room. Press **A** again to stop capture.
+
+**Keep the target set fixed during a session.** Appendix A.3.1 describes resetting the feature history and belief when target identities or counts change. The released [IntentPredictionManager](Assets/Sequor/IntentPrediction/IntentPredictionManager.cs) allocates its shared buffer at startup and does not reliably reset when the set changes. If you change the targets, save the new inspection and restart the app before capture.
 
 The launcher connects automatically. While capture is active the system shares marker poses, tracked motion and intent estimates through Fusion. The application stores `RoomSetting.json` and diagnostic CSV logs under `Application.persistentDataPath`. Use a dedicated session and obtain consent before recording or sharing motion.
 

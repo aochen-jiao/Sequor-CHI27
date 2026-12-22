@@ -296,7 +296,7 @@ namespace TryAR.MarkerTracking
             }
 
             // --- Obstacle inspection ---
-            // [修改] 增加 m_arucoMarkerTracking != null && IsReady 防御性检查
+            // Only inspect markers when the ArUco tracker is assigned and ready.
             if (_isInspecting && m_arucoMarkerTracking != null && m_arucoMarkerTracking.IsReady)
             {
                 UpdateCameraPoses();
@@ -1920,33 +1920,33 @@ namespace TryAR.MarkerTracking
         }
 
         // ==================== Public API for Network Layer ====================
-        // 只暴露读取接口，不允许外部修改内部状态。
+        // Expose calibration and tracking state through read-only properties.
 
-        /// <summary>校准是否已完成（ChArUco 板稳定后置 true）。</summary>
+        /// <summary>True once the ChArUco board pose has stabilized and calibration is complete.</summary>
         public bool IsCalibrated => _isCalibrated;
 
         /// <summary>
-        /// 校准完成后锁定的世界原点 Pose。
-        /// 所有"相对位置/旋转"均以此为参考坐标系。
+        /// The origin pose in world space, fixed at the end of calibration.
+        /// All relative positions and rotations use this reference frame.
         /// </summary>
         public Pose CalibrationOriginPose => _charucoOriginPose;
 
-        /// <summary>是否正在录制头部追踪数据（按 A 键切换）。</summary>
+        /// <summary>True while recording head tracking data. Press A to toggle recording.</summary>
         public bool IsRecording => _isRecording;
 
-        /// <summary>是否已通过 Inspection 建立有效的意图预测目标。</summary>
+        /// <summary>True if room inspection produced valid targets for intent prediction.</summary>
         public bool HasInspectionTargets => _hasInspectionTargets;
 
         /// <summary>
-        /// 当前意图目标的 ArUco Marker ID 只读列表。
-        /// 顺序与 IntentPredictionResult.TargetProbs 数组一致。
+        /// Read-only list of ArUco marker IDs for the current intent targets,
+        /// in the same order as IntentPredictionResult.TargetProbs.
         /// </summary>
         public System.Collections.Generic.IReadOnlyList<int> IntentTargetMarkerIds =>
             _intentTargetMarkerIds.AsReadOnly();
 
         /// <summary>
-        /// 当前意图目标 Transform 只读列表。
-        /// 顺序与 IntentTargetMarkerIds 一致。
+        /// Read-only list of current target transforms,
+        /// in the same order as IntentTargetMarkerIds.
         /// </summary>
         public System.Collections.Generic.IReadOnlyList<Transform> IntentTargetTransforms =>
             _intentTargetTransforms.AsReadOnly();
@@ -1982,8 +1982,8 @@ namespace TryAR.MarkerTracking
         }
 
         /// <summary>
-        /// 意图预测管理器引用。
-        /// 可直接读取 LatestResult 或订阅 OnNewResult 事件。
+        /// The intent prediction manager.
+        /// Read LatestResult directly or subscribe to OnNewResult.
         /// </summary>
         public IntentPredictionManager IntentPredictionManagerRef => _intentPredictionManager;
     }

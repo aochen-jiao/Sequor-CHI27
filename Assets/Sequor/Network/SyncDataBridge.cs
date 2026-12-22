@@ -1,12 +1,12 @@
 // =============================================================================
 // SyncDataBridge.cs
-// 网络数据桥接器。
+// Routes room data and motion updates between headsets.
 //
-// 当前策略：
-//   - RoomInit 继续使用 Fusion reliable data streaming API
-//   - MotionFrame 改为由 Fusion NetworkObject 的 [Networked] 状态复制，并在本地重新发布事件
+// Each message type uses a different transport.
+//   - RoomInit uses Fusion's reliable data streaming API.
+//   - MotionFrame uses replicated [Networked] state on a Fusion NetworkObject.
 //
-// 这样保留现有业务层的事件接口，同时避免 MotionFrame 走 reliable backlog。
+// Both arrive as local events. Old motion samples do not queue behind reliable messages.
 // =============================================================================
 
 using System;
@@ -18,8 +18,8 @@ using UnityEngine;
 namespace TryAR.Network
 {
     /// <summary>
-    /// 挂在 NetworkRunner 同一个 GameObject 上即可。
-    /// 提供统一的发送/接收接口，其他业务脚本不需要直接碰 Photon API。
+    /// Attach this component to the same GameObject as the NetworkRunner.
+    /// It provides a common interface so other scripts can exchange data without calling Photon directly.
     /// </summary>
     public class SyncDataBridge : MonoBehaviour
     {

@@ -6,9 +6,9 @@ namespace TryAR.Network
 {
     /// <summary>
     /// Ensures each local player owns exactly one Fusion relay object for latest-state MotionFrame sync.
-    /// 同时负责把 relay prefab 注册到 NetworkRunner 的 prefab table，
-    /// 这样即使没有走过编辑器侧的 prefab 扫描（比如新增 prefab 之后没重新 import .fusion）
-    /// 在 build 内也能成功 spawn。
+    /// Registers the relay prefab with the runner at runtime if the editor missed it.
+    /// This allows the build to spawn the relay even when the Fusion configuration
+    /// was last imported before the prefab was created.
     /// </summary>
     public sealed class FusionMotionFrameSpawner : MonoBehaviour
     {

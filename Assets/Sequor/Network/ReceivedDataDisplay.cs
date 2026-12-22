@@ -1,12 +1,12 @@
 // =============================================================================
 // ReceivedDataDisplay.cs
-// 接收端 HUD — 订阅 SyncDataBridge 事件，将收到的数据显示为浮空 UI。
+// Subscribes to SyncDataBridge events and displays received data in a floating HUD.
 //
-// 在 Quest B（接收端）上，此脚本会在视野中央偏下显示：
-//   - 网络连接状态
-//   - 收到的头部位置 / 速度
-//   - 意图推理结果（idle 概率、置信度、最可能目标）
-//   - 房间初始化信息
+// On the receiving headset, the panel sits below the center of view and shows
+//   - Network connection status
+//   - Incoming head position and velocity
+//   - Idle probability, confidence and the most likely destination
+//   - Room initialization data
 //
 // =============================================================================
 
@@ -21,18 +21,18 @@ namespace TryAR.Network
         // ── Inspector ─────────────────────────────────────────────────────────
 
         [Header("HUD Layout")]
-        [Tooltip("HUD 距离头部的距离（米）。")]
+        [Tooltip("Distance from the headset to the HUD in meters.")]
         [SerializeField] private float _distance       = 0.80f;
-        [Tooltip("相对视野中心的垂直偏移（负值向下）。")]
+        [Tooltip("Vertical offset from the center of view. Negative values move the panel down.")]
         [SerializeField] private float _verticalOffset = -0.12f;
-        [Tooltip("HUD 宽度（世界空间，米）。")]
+        [Tooltip("HUD width in world-space meters.")]
         [SerializeField] private float _panelWidth     = 0.55f;
-        [Tooltip("HUD 高度（世界空间，米）。")]
+        [Tooltip("HUD height in world-space meters.")]
         [SerializeField] private float _panelHeight    = 0.34f;
         [Tooltip("Hide the connection/status HUD once the Photon runner is connected.")]
         [SerializeField] private bool _hideAfterNetworkConnected = true;
 
-        // ── 内部状态 ──────────────────────────────────────────────────────────
+        // ── Internal state ─────────────────────────────────────────────────────
 
         private GameObject _overlayRoot;
         private Text _statusText;
@@ -45,7 +45,7 @@ namespace TryAR.Network
         private RoomInitPayload    _lastRoom;
         private PlayerRef _lastSender;
 
-        // FPS 计数
+        // Incoming frame rate
         private int   _frameCount;
         private float _fpsTimer;
         private float _fps;
@@ -53,11 +53,11 @@ namespace TryAR.Network
 
         private bool _subscribed;
 
-        // ── 生命周期 ──────────────────────────────────────────────────────────
+        // ── Lifecycle ──────────────────────────────────────────────────────────
 
         private void OnEnable()
         {
-            // SyncDataBridge 在 Fusion Spawned() 后才有 Instance，轮询订阅
+            // Retry until the bridge has initialized its singleton and we can subscribe.
             InvokeRepeating(nameof(TrySubscribe), 0f, 0.5f);
         }
 
@@ -76,7 +76,7 @@ namespace TryAR.Network
             PositionOverlay();
             UpdateReceiveFps();
 
-            // 更新网络状态文字
+            // Refresh the network and avatar status labels.
             UpdateStatusText();
             UpdateAvatarText();
         }
@@ -97,7 +97,7 @@ namespace TryAR.Network
             return shouldHide;
         }
 
-        // ── 订阅管理 ──────────────────────────────────────────────────────────
+        // ── Event subscriptions ────────────────────────────────────────────────
 
         private void TrySubscribe()
         {
@@ -125,7 +125,7 @@ namespace TryAR.Network
             _subscribed = false;
         }
 
-        // ── 数据接收处理 ──────────────────────────────────────────────────────
+        // ── Incoming data ──────────────────────────────────────────────────────
 
         private void HandleMotionFrame(MotionFramePayload payload, PlayerRef sender)
         {
@@ -145,7 +145,7 @@ namespace TryAR.Network
             RefreshRoomText();
         }
 
-        // ── UI 刷新 ───────────────────────────────────────────────────────────
+        // ── Refresh the HUD ────────────────────────────────────────────────────
 
         private void UpdateStatusText()
         {
@@ -253,7 +253,7 @@ namespace TryAR.Network
                 $"cube pos ({pos.x:F2}, {pos.y:F2}, {pos.z:F2})";
         }
 
-        // ── Overlay 创建与定位 ────────────────────────────────────────────────
+        // ── Create and position the overlay ────────────────────────────────────
 
         private void EnsureOverlay()
         {
@@ -263,7 +263,7 @@ namespace TryAR.Network
             _overlayRoot = new GameObject("ReceivedDataDisplay_Overlay");
             _overlayRoot.transform.SetParent(Camera.main.transform, false);
 
-            // Canvas（World Space，1px = 0.001m）
+            // World-space canvas with one pixel per millimeter.
             var canvas = _overlayRoot.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             var ct = _overlayRoot.GetComponent<RectTransform>();
@@ -272,12 +272,12 @@ namespace TryAR.Network
             ct.localRotation = Quaternion.identity;
             ct.localScale    = Vector3.one * 0.001f;
 
-            // 背景板
+            // Background panel
             var bg = CreatePanel(_overlayRoot.transform,
                                  new Color(0f, 0f, 0f, 0.72f),
                                  new Vector2(0f, 0f), new Vector2(1f, 1f));
 
-            // 各行文字（从上到下）
+            // Text rows from top to bottom
             _statusText = CreateLabel(bg, new Vector2(0f, 0.79f), new Vector2(1f, 0.98f), 13, new Color(1f, 0.85f, 0.2f));
             _motionText = CreateLabel(bg, new Vector2(0f, 0.52f), new Vector2(1f, 0.77f), 11, Color.white);
             _intentText = CreateLabel(bg, new Vector2(0f, 0.28f), new Vector2(1f, 0.48f), 11, new Color(0.5f, 1f, 0.5f));
@@ -293,7 +293,7 @@ namespace TryAR.Network
 
         private void PositionOverlay()
         {
-            // 已经挂在 Camera.main 下，始终跟随头部；位置在 EnsureOverlay 中已设定
+            // EnsureOverlay positions the panel under Camera.main, so it follows the headset automatically.
         }
 
         private void UpdateReceiveFps()
@@ -310,7 +310,7 @@ namespace TryAR.Network
             _fpsTimer = 0f;
         }
 
-        // ── UI 构建帮助方法 ───────────────────────────────────────────────────
+        // ── UI helpers ─────────────────────────────────────────────────────────
 
         private static GameObject CreatePanel(Transform parent, Color color,
                                               Vector2 anchorMin, Vector2 anchorMax)
