@@ -1,10 +1,16 @@
 # Sequor
 
-Sequor adapts a remote collaborator's avatar movement to the layout of your mixed reality space. This repository provides the Unity scripts and model weights for two Meta Quest 3 headsets.
+Sequor adapts a remote collaborator's avatar movement to the layout of your mixed reality space. This repository includes Unity scripts and model weights. To run Sequor on two Quest 3 headsets, [set up a Unity scene](#installation). To test prediction on a computer, run the [inference test](#optional-inference-test).
+
+[**Paper (PDF)**](https://aochen-jiao.github.io/files/Sequor_CHI27.pdf) · [BibTeX](#publications)
+
+## Video Figure
+
+https://github.com/user-attachments/assets/7d47eca1-2fc7-4d60-9449-c4ef50cefd4c
 
 ## Publications
 
-**Sequor: On-the-Fly Avatar Movement Adaptation Across Heterogeneous MR Spaces**<br>
+**[Sequor: On-the-Fly Avatar Movement Adaptation Across Heterogeneous MR Spaces](https://aochen-jiao.github.io/files/Sequor_CHI27.pdf)**<br>
 Aochen Jiao, Diyu Zhou, Nima Sabzeh, Yuxuan Li, Brandon Victor Syiem, and Eduardo Velloso<br>
 *Proceedings of the 2027 CHI Conference on Human Factors in Computing Systems (CHI '27)*<br>
 May 10–14, 2027 · Pittsburgh, PA, USA · ACM · 27 pages · DOI `10.1145/3856830.3875883`
@@ -38,7 +44,7 @@ May 10–14, 2027 · Pittsburgh, PA, USA · ACM · 27 pages · DOI `10.1145/3856
 
 [Aochen Jiao](https://github.com/aochen-jiao) · The University of Sydney
 
-## Requirements
+## Requirements for Quest
 
 - Two Meta Quest 3 headsets with controllers
 - Unity `6000.3.9f1` with Android Build Support
@@ -49,17 +55,17 @@ May 10–14, 2027 · Pittsburgh, PA, USA · ACM · 27 pages · DOI `10.1145/3856
 
 ## Installation
 
-1. Create a Unity Android project and install the dependencies above. Copy `Assets/Sequor/` and `Assets/StreamingAssets/intent_model_weights.json` into the same paths in your project, including their `.meta` files.
-2. Add a Meta XR rig with controller input, a camera tagged `MainCamera` and `PassthroughCameraAccess`. Request `horizonos.permission.HEADSET_CAMERA`.
+1. Create a Unity project with Android as the build target. Install the dependencies above. Copy `Assets/Sequor/` and `Assets/StreamingAssets/intent_model_weights.json` into the same paths in your project, including their `.meta` files.
+2. Add a Meta XR rig with controller input, a camera tagged `MainCamera` and `PassthroughCameraAccess`. Enable OpenXR for Android and passthrough for Quest. Declare `horizonos.permission.HEADSET_CAMERA` in the Android manifest and request it at runtime.
 3. Add `ChArUcoTrackingAppCoordinator`. Assign `ChArUcoMarkerTracking`, `ArUcoMarkerTracking`, the passthrough camera and an empty GameObject for **Ar Object**.
-4. Set your Fusion App ID in **PhotonAppSettings**. Include `Assembly-CSharp` in **Assemblies to Weave**.
+4. Set your Fusion App ID in **PhotonAppSettings**. Include `Assembly-CSharp` in **Assemblies to Weave**. If the relay prefab is missing, run **Tools → TryAR → Rebuild Fusion Motion Relay Prefab**.
 5. Optionally assign a humanoid prefab to `RemoteAvatarVisualizer`. The default is a cube.
 
 ## Usage
 
 ### Set up both rooms
 
-1. Install the same Android build on both headsets. Use the same Photon region and session.
+1. Add the scene to the Android build profile and install the same APK on both headsets. Use the same Photon region and session.
 2. Align both ChArUco boards consistently. Use `DICT_4X4_50` with a 5 × 4 grid of 50 mm squares and 30 mm markers.
 3. Place 100 mm ArUco markers from the same dictionary in both rooms. Use IDs `0` and `1` for chairs, `2` for the table, `3` for the bin and `5` for the floor.
 
@@ -71,11 +77,13 @@ May 10–14, 2027 · Pittsburgh, PA, USA · ACM · 27 pages · DOI `10.1145/3856
 
 ### Optional inference test
 
-Install the .NET 10 SDK and set `UNITY_CORE_MODULE` to the full path of Unity's `UnityEngine.CoreModule.dll`. Run this command from the repository root and check for five `PASS` lines.
+Install the .NET 10 SDK and Unity Editor `6000.3.9f1`. This test runs without a headset, OpenCV, Photon or Meta XR. From the repository root, run
 
 ```sh
 dotnet run --project Tests/Inference.csproj
 ```
+
+Expect five `PASS` lines. If Unity is installed outside the default Hub location, set `UNITY_CORE_MODULE` to the absolute path of the editor's `UnityEngine.CoreModule.dll` before running the command.
 
 ## Acknowledgments
 

@@ -4,6 +4,13 @@
     <OutputType>Exe</OutputType>
     <IntentPath>../Assets/Sequor/IntentPrediction</IntentPath>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(UNITY_CORE_MODULE)' == ''">
+    <UnityVersion>6000.3.9f1</UnityVersion>
+    <UnityEditorRoot Condition="$([MSBuild]::IsOSPlatform('OSX'))">/Applications/Unity/Hub/Editor/$(UnityVersion)/Unity.app/Contents/Resources/Scripting</UnityEditorRoot>
+    <UnityEditorRoot Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(ProgramFiles)/Unity/Hub/Editor/$(UnityVersion)/Editor/Data</UnityEditorRoot>
+    <UnityEditorRoot Condition="$([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/Unity/Hub/Editor/$(UnityVersion)/Editor/Data</UnityEditorRoot>
+    <UNITY_CORE_MODULE>$(UnityEditorRoot)/Managed/UnityEngine/UnityEngine.CoreModule.dll</UNITY_CORE_MODULE>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(UNITY_CORE_MODULE)</HintPath>
