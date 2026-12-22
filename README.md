@@ -1,5 +1,43 @@
 # Sequor
 
+Sequor adapts a remote collaborator's avatar movement to the layout of your mixed reality space. This repository provides the Unity scripts and model weights for two Meta Quest 3 headsets.
+
+## Publications
+
+**Sequor: On-the-Fly Avatar Movement Adaptation Across Heterogeneous MR Spaces**<br>
+Aochen Jiao, Diyu Zhou, Nima Sabzeh, Yuxuan Li, Brandon Victor Syiem, and Eduardo Velloso<br>
+*Proceedings of the 2027 CHI Conference on Human Factors in Computing Systems (CHI '27)*<br>
+May 10–14, 2027 · Pittsburgh, PA, USA · ACM · 27 pages · DOI `10.1145/3856830.3875883`
+
+<details>
+<summary>Copy BibTeX</summary>
+
+```bibtex
+@inproceedings{jiao2027sequor,
+  author     = {Jiao, Aochen and
+                Zhou, Diyu and
+                Sabzeh, Nima and
+                Li, Yuxuan and
+                Syiem, Brandon Victor and
+                Velloso, Eduardo},
+  title      = {{Sequor}: On-the-Fly Avatar Movement Adaptation Across Heterogeneous {MR} Spaces},
+  booktitle  = {Proceedings of the 2027 CHI Conference on Human Factors in Computing Systems},
+  series     = {CHI '27},
+  year       = {2027},
+  location   = {Pittsburgh, PA, USA},
+  publisher  = {Association for Computing Machinery},
+  address    = {New York, NY, USA},
+  numpages   = {27},
+  doi        = {10.1145/3856830.3875883}
+}
+```
+
+</details>
+
+## Contact person
+
+[Aochen Jiao](https://github.com/aochen-jiao) · The University of Sydney
+
 ## Requirements
 
 - Two Meta Quest 3 headsets with controllers
@@ -11,24 +49,34 @@
 
 ## Installation
 
-1. Create a Unity Android project. Install the dependencies above and merge this repository's `Assets/` into your project's `Assets/`.
+1. Create a Unity Android project and install the dependencies above. Copy `Assets/Sequor/` and `Assets/StreamingAssets/intent_model_weights.json` into the same paths in your project, including their `.meta` files.
 2. Add a Meta XR rig with controller input, a camera tagged `MainCamera` and `PassthroughCameraAccess`. Request `horizonos.permission.HEADSET_CAMERA`.
 3. Add `ChArUcoTrackingAppCoordinator`. Assign `ChArUcoMarkerTracking`, `ArUcoMarkerTracking`, the passthrough camera and an empty GameObject for **Ar Object**.
 4. Set your Fusion App ID in **PhotonAppSettings**. Include `Assembly-CSharp` in **Assemblies to Weave**.
 5. Optionally assign a humanoid prefab to `RemoteAvatarVisualizer`. The default is a cube.
 
-## Application Execution
+## Usage
+
+### Set up both rooms
 
 1. Install the same Android build on both headsets. Use the same Photon region and session.
 2. Align both ChArUco boards consistently. Use `DICT_4X4_50` with a 5 × 4 grid of 50 mm squares and 30 mm markers.
 3. Place 100 mm ArUco markers from the same dictionary in both rooms. Use IDs `0` and `1` for chairs, `2` for the table, `3` for the bin and `5` for the floor.
-4. Launch the app and face the board until calibrated. Press **B** to scan the floor and objects, then **B** again to save.
-5. Press **A** on both headsets to start or stop motion sharing.
+
+### Start motion sharing
+
+1. Launch the app on each headset and face the board until calibration completes.
+2. Press **B** to scan the floor and objects. Press **B** again to save the layout.
+3. Press **A** on both headsets to start sharing motion. Walk toward a marked object and check that the avatar approaches its counterpart in the other room. Press **A** again to stop.
 
 ### Optional inference test
 
-With .NET 10 SDK installed, set `UNITY_CORE_MODULE` to the full path of Unity's `UnityEngine.CoreModule.dll` and run from the repository root.
+Install the .NET 10 SDK and set `UNITY_CORE_MODULE` to the full path of Unity's `UnityEngine.CoreModule.dll`. Run this command from the repository root and check for five `PASS` lines.
 
 ```sh
 dotnet run --project Tests/Inference.csproj
 ```
+
+## Acknowledgments
+
+The marker tracking code builds on [QuestArUcoMarkerTracking](https://github.com/TakashiYoshinaga/QuestArUcoMarkerTracking) by Takashi Yoshinaga. See [third-party notices](THIRD_PARTY_NOTICES.md).

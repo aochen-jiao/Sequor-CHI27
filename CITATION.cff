@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use Sequor in your research, please cite the CHI 2027 paper below."
+title: Sequor
+type: software
+authors:
+  - name: Sequor contributors
+repository-code: https://github.com/aochen-jiao/Sequor-CHI27
+license: MIT
+preferred-citation:
+  type: conference-paper
+  title: "Sequor: On-the-Fly Avatar Movement Adaptation Across Heterogeneous MR Spaces"
+  authors:
+    - given-names: Aochen
+      family-names: Jiao
+    - given-names: Diyu
+      family-names: Zhou
+    - given-names: Nima
+      family-names: Sabzeh
+    - given-names: Yuxuan
+      family-names: Li
+    - given-names: Brandon Victor
+      family-names: Syiem
+    - given-names: Eduardo
+      family-names: Velloso
+  collection-title: Proceedings of the 2027 CHI Conference on Human Factors in Computing Systems
+  conference:
+    name: "CHI '27"
+    city: Pittsburgh
+    region: Pennsylvania
+    country: US
+    date-start: "2027-05-10"
+    date-end: "2027-05-14"
+  year: 2027
+  pages: 27
+  publisher:
+    name: Association for Computing Machinery
+    city: New York
+    country: US
+  doi: "10.1145/3856830.3875883"
