@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 // =============================================================================
 // ReceivedDataDisplay.cs
 // Subscribes to SyncDataBridge events and displays received data in a floating HUD.
@@ -345,3 +346,4 @@ namespace TryAR.Network
         }
     }
 }
+#endif

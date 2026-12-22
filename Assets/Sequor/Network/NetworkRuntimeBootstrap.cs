@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 // =============================================================================
 // NetworkRuntimeBootstrap.cs
 // Creates missing networking components at runtime to simplify scene setup.
@@ -107,3 +108,4 @@ namespace TryAR.Network
         }
     }
 }
+#endif

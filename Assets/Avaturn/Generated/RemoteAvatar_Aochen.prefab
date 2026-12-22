@@ -1,0 +1,194 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5807112222696653203
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8332899056792540597}
+  m_Layer: 0
+  m_Name: RemoteAvatar_Aochen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8332899056792540597
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5807112222696653203}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8329699742051708732}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &5878376510428730840
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8332899056792540597}
+    m_Modifications:
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6635245195314443262, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      propertyPath: m_Name
+      value: Avatar_Aochen
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6635245195314443262, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6935189828804540624}
+    - targetCorrespondingSourceObject: {fileID: 6635245195314443262, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8451386582212929535}
+  m_SourcePrefab: {fileID: -4161369568681901532, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+--- !u!1 &973076669089670694 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6635245195314443262, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+  m_PrefabInstance: {fileID: 5878376510428730840}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &6935189828804540624
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 973076669089670694}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: 91078b7d715b14ed39b68393a31ebdf3, type: 2}
+  m_Controller: {fileID: 9100000, guid: d676f37d5766540b081b425141c0f30d, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &8451386582212929535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 973076669089670694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27b3f34cbd404e46a84720875ec06197, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TryAR.Network.RemoteAvatarHumanoidLookAtIK
+  _headLookEnabled: 1
+  _headLookDistance: 3
+  _headLookSmoothSeconds: 0.12
+  _headLookMaxYaw: 65
+  _headLookMaxPitch: 35
+  _bodyWeight: 0
+  _headWeight: 0.75
+  _eyesWeight: 0
+  _clampWeight: 0.55
+  _handIkEnabled: 1
+  _handIkSmoothSeconds: 0.08
+  _handPositionWeight: 1
+  _handRotationWeight: 0.25
+  _handRotationEnabled: 1
+  _leftHandRotationOffsetEuler: {x: 0, y: 0, z: 0}
+  _rightHandRotationOffsetEuler: {x: 0, y: 0, z: 0}
+  _elbowHintWeight: 0.85
+  _elbowHintSideBias: 0.75
+  _elbowHintDownBias: 0.25
+  _elbowHintBackBias: 0.18
+  _elbowHintDistanceScale: 0.55
+  _armReachMultiplier: 1.05
+  _bodyTrackedArmPoseEnabled: 1
+  _bodyTrackedArmPoseWeight: 1
+  _retargetBodyTrackedArmsToAvatarScale: 1
+  _holdLastBodyTrackedArmPoseOnLoss: 1
+  _bodyTrackedArmPoseHoldSeconds: 0.35
+  _bodyTrackedArmPoseFadeSeconds: 0.25
+  _bodyTrackedArmMaxFrameJump: 0.35
+  _bodyTrackedStraightArmExtensionStart: 0.93
+  _bodyTrackedStraightArmBlend: 0.85
+  _bodyTrackedStraightArmHintReduction: 0.75
+  _sittingLapContactEnabled: 1
+  _sittingLapContactWeight: 0.8
+  _sittingLapContactMaxHorizontalDistance: 0.22
+  _sittingLapContactMaxVerticalGap: 0.24
+  _sittingLapContactYOffset: 0.035
+  _bodyTrackedSpinePoseEnabled: 0
+  _bodyTrackedSpinePoseWeight: 0
+  _bodyTrackedLegPoseEnabled: 0
+  _bodyTrackedLegPoseWeight: 0
+  _fingerPoseEnabled: 1
+  _deriveFingerCurlAxesFromAvatar: 1
+  _fingerPoseSmoothSeconds: 0.06
+  _fingerPoseWeight: 1
+  _fingerProximalCurlDegrees: 54
+  _fingerIntermediateCurlDegrees: 68
+  _fingerDistalCurlDegrees: 38
+  _thumbProximalCurlDegrees: 28
+  _thumbIntermediateCurlDegrees: 40
+  _thumbDistalCurlDegrees: 24
+  _leftFingerCurlSign: 1
+  _rightFingerCurlSign: 1
+--- !u!4 &8329699742051708732 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6769691430286951708, guid: cf6e654dea74a4bc9adc71ab94fc928e, type: 3}
+  m_PrefabInstance: {fileID: 5878376510428730840}
+  m_PrefabAsset: {fileID: 0}

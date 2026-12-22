@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 using System;
 using Fusion;
 using UnityEngine;
@@ -499,3 +500,4 @@ namespace TryAR.Network
         }
     }
 }
+#endif

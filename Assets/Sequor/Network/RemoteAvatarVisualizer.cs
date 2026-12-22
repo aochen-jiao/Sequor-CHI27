@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -2857,3 +2858,4 @@ namespace TryAR.Network
         }
     }
 }
+#endif

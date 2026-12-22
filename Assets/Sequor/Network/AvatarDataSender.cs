@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 // =============================================================================
 // AvatarDataSender.cs
 // Samples local tracking data and sends it to the other Quest headset.
@@ -2454,3 +2455,4 @@ namespace TryAR.Network
             DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     }
 }
+#endif

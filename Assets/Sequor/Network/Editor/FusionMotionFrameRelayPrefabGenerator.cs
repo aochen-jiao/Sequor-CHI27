@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 #if UNITY_EDITOR
 using Fusion;
 using UnityEditor;
@@ -87,4 +88,5 @@ namespace TryAR.Network.Editor
         }
     }
 }
+#endif
 #endif

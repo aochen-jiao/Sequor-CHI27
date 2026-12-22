@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 // Adapted from QuestArUcoMarkerTracking, Copyright (c) 2025 Takashi Yoshinaga. See THIRD_PARTY_NOTICES.md.
 using System;
 using System.Collections;
@@ -1988,3 +1989,4 @@ namespace TryAR.MarkerTracking
         public IntentPredictionManager IntentPredictionManagerRef => _intentPredictionManager;
     }
 }
+#endif

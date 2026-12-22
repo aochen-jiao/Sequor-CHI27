@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 // =============================================================================
 // SyncDataBridge.cs
 // Routes room data and motion updates between headsets.
@@ -139,3 +140,4 @@ namespace TryAR.Network
         }
     }
 }
+#endif

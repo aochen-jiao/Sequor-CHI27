@@ -29,3 +29,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ```
+
+## Avatar and dependencies
+
+The avatar and animation files under `Assets/Avaturn` are provided by the
+project author for this example. The MIT license for the Sequor source code
+does not grant separate rights to third-party models or animations.
+
+Unity restores the packages listed in `Packages/manifest.json` under their
+respective licenses. Install OpenCV for Unity and Photon Fusion directly
+from their publishers. Their SDKs are not included in this repository.

@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 // Starts a shared Fusion session for room registration and motion updates.
 using System;
 using System.Collections.Generic;
@@ -78,36 +79,36 @@ namespace TryAR.Network
 
             try
             {
-                // Attach the runner to this GameObject. This session does not use a network scene manager.
-                Runner = gameObject.GetComponent<NetworkRunner>() ?? gameObject.AddComponent<NetworkRunner>();
-                Runner.ProvideInput = false;
-                Runner.AddCallbacks(this);
-                RegisterSiblingCallbacks();
-
-                var args = new StartGameArgs
+                while (this != null)
                 {
-                    GameMode    = GameMode.Shared,
-                    SessionName = _sessionName,
-                };
+                    // Attach the runner to this GameObject. This session does not use a network scene manager.
+                    Runner = gameObject.GetComponent<NetworkRunner>() ?? gameObject.AddComponent<NetworkRunner>();
+                    var attempt = Runner;
+                    Runner.ProvideInput = false;
+                    Runner.AddCallbacks(this);
+                    RegisterSiblingCallbacks();
 
-                StartGameResult result = await Runner.StartGame(args);
+                    var args = new StartGameArgs
+                    {
+                        GameMode    = GameMode.Shared,
+                        SessionName = _sessionName,
+                    };
 
-                if (result.Ok)
-                {
-                    Debug.Log($"[Network] Connected. LocalPlayer={Runner.LocalPlayer}");
-                    return;
-                }
+                    StartGameResult result = await Runner.StartGame(args);
 
-                Debug.LogError($"[Network] Connection failed: {result.ShutdownReason}");
-                Destroy(Runner);
-                Runner = null;
+                    if (result.Ok)
+                    {
+                        Debug.Log($"[Network] Connected. LocalPlayer={Runner.LocalPlayer}");
+                        return;
+                    }
 
-                if (_reconnectDelaySec > 0)
-                {
+                    Debug.LogError($"[Network] Connection failed: {result.ShutdownReason}");
+                    if (attempt != null) Destroy(attempt);
+                    Runner = null;
+                    if (_reconnectDelaySec <= 0) return;
                     Debug.Log($"[Network] Retrying in {_reconnectDelaySec}s ...");
                     await Task.Delay(TimeSpan.FromSeconds(_reconnectDelaySec));
-                    if (this != null)
-                        await Connect();
+                    await Task.Yield();
                 }
             }
             finally
@@ -202,3 +203,4 @@ namespace TryAR.Network
         }
     }
 }
+#endif

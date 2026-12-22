@@ -39,7 +39,7 @@ namespace IntentPrediction
         public bool useLocalTargetPositions = false;
 
         // ── Public output (safe to read from main thread) ─────────────────────
-        /// <summary>Most recent prediction. Updated each inference step. Never null after init.</summary>
+        /// <summary>Most recent prediction. Cleared when the target map changes.</summary>
         public IntentPredictionResult LatestResult { get; private set; }
 
         /// <summary>
@@ -52,16 +52,10 @@ namespace IntentPrediction
         public bool IsReady { get; private set; }
 
         // ── Dynamic target reconfiguration ───────────────────────────────────
-        // Pending reinit request (main thread → bg thread)
-        private Transform[] _pendingTargets;
-        private volatile bool _reinitRequested;
-        private readonly object _reinitLock = new object();
+        private int _targetVersion;
+        private int _resultVersion;
 
-        /// <summary>
-        /// Assign targets on the main thread. Once inference starts, keep the
-        /// target count and ordering fixed. Replacing transforms does not resize
-        /// the shared buffer or reset the belief for new marker identities.
-        /// </summary>
+        /// <summary>Replace the target map on the main thread, invalidating earlier predictions.</summary>
         public void SetTargets(Transform[] newTargets)
         {
             if (newTargets == null || newTargets.Length == 0)
@@ -70,24 +64,18 @@ namespace IntentPrediction
                 return;
             }
 
-            if (!_threadStarted)
+            targetTransforms = newTargets;
+            _targetPosCache = new Vector3[newTargets.Length];
+            LatestResult = null;
+            lock (_frameLock)
             {
-                targetTransforms = newTargets;
-                _targetPosCache = new Vector3[targetTransforms.Length];
-                _startThreadWhenWeightsReady = true;
-                BeginWeightsLoadIfNeeded();
-                TryStartThreadIfReady();
-                return;
+                _targetVersion++;
+                _frameReady = false;
+                SnapshotTargets();
             }
-
-            lock (_reinitLock)
-            {
-                _pendingTargets  = newTargets;
-                _reinitRequested = true;
-            }
-            // Wake the bg thread so it picks up the reinit immediately
-            if (_frameSem.CurrentCount == 0)
-                try { _frameSem.Release(); } catch { }
+            _startThreadWhenWeightsReady = true;
+            BeginWeightsLoadIfNeeded();
+            TryStartThreadIfReady();
         }
 
         // ── Internal sensor frame ─────────────────────────────────────────────
@@ -109,7 +97,6 @@ namespace IntentPrediction
 
         // Target position cache: written by main thread (Update), read by bg thread.
         private Vector3[]    _targetPosCache;
-        private readonly object _targetPosLock = new object();
 
         // Result mailbox: written by bg thread, flushed to LatestResult in Update.
         private IntentPredictionResult _bgResult;
@@ -148,36 +135,28 @@ namespace IntentPrediction
             }
         }
 
+        // Called on the main thread with the frame lock held.
+        private void SnapshotTargets()
+        {
+            for (int i = 0; i < targetTransforms.Length; i++)
+            {
+                var target = targetTransforms[i];
+                _targetPosCache[i] = target == null ? Vector3.zero :
+                    (useLocalTargetPositions ? target.localPosition : target.position);
+            }
+        }
+
         private void Update()
         {
-            // ── apply pending reinit (swap target array on main thread) ────────
-            lock (_reinitLock)
-            {
-                if (_reinitRequested)
-                {
-                    targetTransforms = _pendingTargets;
-                    _targetPosCache  = new Vector3[targetTransforms.Length];
-                    _reinitRequested = false;
-                }
-            }
-
-            if (!_threadStarted || targetTransforms == null || targetTransforms.Length == 0)
-                return;
-
-            // ── snapshot target positions for the bg thread ───────────────────
-            for (int i = 0; i < targetTransforms.Length; i++)
-                if (targetTransforms[i] != null)
-                    _targetPosCache[i] = useLocalTargetPositions
-                        ? targetTransforms[i].localPosition
-                        : targetTransforms[i].position;
-            lock (_targetPosLock)
-                Array.Copy(_targetPosCache, GetSharedTargetPosBuffer(), targetTransforms.Length);
+            if (!_threadStarted) return;
+            lock (_frameLock) SnapshotTargets();
 
             // ── flush bg result to main-thread properties ─────────────────────
             IntentPredictionResult pending = null;
             lock (_resultLock)
             {
-                if (_resultPending) { pending = _bgResult; _resultPending = false; }
+                if (_resultPending && _resultVersion == _targetVersion) pending = _bgResult;
+                _resultPending = false;
             }
             if (pending != null)
             {
@@ -233,60 +212,36 @@ namespace IntentPrediction
             ModelWeights weights = TryLoadWeights();
             if (weights == null) return;
 
-            int nTargets = targetTransforms.Length;
-            var extractor = new OnlineFeatureExtractor();
-            var engine    = new IntentInferenceEngine();
+            var engine = new IntentInferenceEngine();
             engine.LoadWeights(weights);
-            engine.Initialize(nTargets);
-
-            float[]   ptFeatures = new float[nTargets * 10];
-            float[]   glFeatures = new float[8];
-            Vector3[] targetPos  = new Vector3[nTargets];
-
-            // shared buffer used for target-position exchange
-            _sharedTargetPosBuffer = new Vector3[nTargets];
-
+            OnlineFeatureExtractor extractor = null;
+            float[] ptFeatures = null;
+            float[] glFeatures = new float[8];
+            Vector3[] targetPos = null;
+            int version = -1;
             IsReady = true;
 
             while (_running)
             {
-                _frameSem.Wait();   // block until main thread delivers a frame
+                _frameSem.Wait();
                 if (!_running) break;
 
-                // ── handle dynamic target reconfiguration ─────────────────────
-                if (_reinitRequested)
-                {
-                    // Wait for Update() to apply the swap (it clears _reinitRequested)
-                    // then re-read nTargets from the shared buffer size
-                    System.Threading.Thread.Sleep(1);
-                }
-                // Re-read nTargets in case SetTargets() was called
-                int newN;
-                lock (_targetPosLock) newN = _sharedTargetPosBuffer?.Length ?? nTargets;
-                if (newN != nTargets)
-                {
-                    nTargets  = newN;
-                    targetPos = new Vector3[nTargets];
-                    ptFeatures = new float[nTargets * 10];
-                    extractor = new OnlineFeatureExtractor();   // reset history
-                    engine.Initialize(nTargets);                // reset HMM state
-                    Debug.Log($"[IntentPrediction] Re-initialised for {nTargets} targets.");
-                }
-
-                // Drain mailbox — take the latest frame only
                 SensorFrame frame;
-                bool hasFrame;
                 lock (_frameLock)
                 {
-                    hasFrame    = _frameReady;
-                    frame       = _pendingFrame;
+                    if (!_frameReady) continue;
+                    frame = _pendingFrame;
                     _frameReady = false;
+                    if (version != _targetVersion)
+                    {
+                        version = _targetVersion;
+                        targetPos = new Vector3[_targetPosCache.Length];
+                        ptFeatures = new float[targetPos.Length * 10];
+                        extractor = new OnlineFeatureExtractor();
+                        engine.Initialize(targetPos.Length);
+                    }
+                    Array.Copy(_targetPosCache, targetPos, targetPos.Length);
                 }
-                if (!hasFrame) continue;
-
-                // Copy target positions (written by main thread in Update)
-                lock (_targetPosLock)
-                    Array.Copy(_sharedTargetPosBuffer, targetPos, nTargets);
 
                 // Push sensor data into rolling feature buffer
                 extractor.Push(
@@ -306,6 +261,7 @@ namespace IntentPrediction
                 // Post result to main thread
                 lock (_resultLock)
                 {
+                    _resultVersion = version;
                     _bgResult      = result;
                     _resultPending = true;
                 }
@@ -313,14 +269,6 @@ namespace IntentPrediction
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
-
-        // Shared buffer for target positions (allocated on bg thread after nTargets is known)
-        private Vector3[] _sharedTargetPosBuffer;
-        private Vector3[] GetSharedTargetPosBuffer()
-        {
-            // Safe: _sharedTargetPosBuffer is assigned once before it's first read under lock.
-            return _sharedTargetPosBuffer ?? _targetPosCache;
-        }
 
         private void StartInferenceThread()
         {
@@ -333,6 +281,7 @@ namespace IntentPrediction
                 return;
             }
 
+            lock (_frameLock) SnapshotTargets();
             _running = true;
             _threadStarted = true;
             _thread  = new Thread(InferenceLoop)
@@ -347,13 +296,9 @@ namespace IntentPrediction
 
         private ModelWeights TryLoadWeights()
         {
-            string path = Path.Combine(Application.streamingAssetsPath, weightsFileName + ".json");
             try
             {
-                string json = !string.IsNullOrEmpty(_weightsJsonCache)
-                    ? _weightsJsonCache
-                    : File.ReadAllText(path);
-                var w = JsonUtility.FromJson<ModelWeights>(json);
+                var w = JsonUtility.FromJson<ModelWeights>(_weightsJsonCache);
                 if (w?.emission == null || w.gate_model == null)
                     throw new Exception("JSON parsed but required fields are null.");
                 Debug.Log($"[IntentPrediction] Loaded weights — gate input_dim={w.gate_model.w1_rows}  hidden={w.gate_model.w1_cols}");
@@ -361,7 +306,7 @@ namespace IntentPrediction
             }
             catch (Exception ex)
             {
-                Debug.LogError($"[IntentPrediction] Failed to load '{path}': {ex.Message}");
+                Debug.LogError($"[IntentPrediction] Failed to parse '{weightsFileName}.json': {ex.Message}");
                 return null;
             }
         }

@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 // Adapted from QuestArUcoMarkerTracking, Copyright (c) 2025 Takashi Yoshinaga. See THIRD_PARTY_NOTICES.md.
 using OpenCVForUnity.Calib3dModule;
 using OpenCVForUnity.CoreModule;
@@ -391,3 +392,4 @@ namespace TryAR.MarkerTracking
         }
     }
 }
+#endif

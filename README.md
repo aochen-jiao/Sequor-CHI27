@@ -1,6 +1,6 @@
 # Sequor
 
-Sequor adapts a remote collaborator's avatar movement to the layout of your mixed reality space. This repository includes Unity scripts and model weights. To run Sequor on two Quest 3 headsets, [set up a Unity scene](#installation). To test prediction on a computer, run the [inference test](#optional-inference-test).
+Sequor adapts a remote collaborator's avatar movement to the layout of your mixed reality space. This Unity project runs on two Meta Quest 3 headsets. [Installation](#installation) · [Room setup](#usage)
 
 [**Paper (PDF)**](https://aochen-jiao.github.io/files/Sequor_CHI27.pdf) · [BibTeX](#publications)
 
@@ -44,36 +44,38 @@ May 10–14, 2027 · Pittsburgh, PA, USA · ACM · 27 pages · DOI `10.1145/3856
 
 [Aochen Jiao](https://github.com/aochen-jiao) · The University of Sydney
 
-## Requirements for Quest
+## Requirements
 
-- Two Meta Quest 3 headsets with controllers
-- Unity `6000.3.9f1` with Android Build Support
-- Meta XR All-in-One SDK `83.0.0`
-- OpenXR Plugin `1.16.1`, Unity OpenXR Meta `2.4.0` and Unity UI `2.0.0`
-- [OpenCV for Unity](https://assetstore.unity.com/packages/tools/integration/opencv-for-unity-21088) `3.0.3` — **purchase and import separately**
-- [Photon Fusion](https://doc.photonengine.com/fusion/v2/getting-started/sdk-download) `2.0.12` and your own Fusion App ID
+- Two Meta Quest 3 headsets with controllers and Developer Mode enabled
+- Unity `6000.3.9f1` with Android Build Support, SDK, NDK and OpenJDK
+- [OpenCV for Unity](https://assetstore.unity.com/packages/tools/integration/opencv-for-unity-21088) `3.0.3` (separate purchase)
+- [Photon Fusion](https://doc.photonengine.com/fusion/v2/getting-started/sdk-download) `2.0.12` (build `1861`) and a [Fusion 2 App ID](https://dashboard.photonengine.com/)
+
+Unity restores Meta XR `83.0.0`, OpenXR `1.16.1`, Unity OpenXR Meta `2.4.0` and glTFast `6.18.0` from the package manifest.
 
 ## Installation
 
-1. Create a Unity project with Android as the build target. Install the dependencies above. Copy `Assets/Sequor/` and `Assets/StreamingAssets/intent_model_weights.json` into the same paths in your project, including their `.meta` files.
-2. Add a Meta XR rig with controller input, a camera tagged `MainCamera` and `PassthroughCameraAccess`. Enable OpenXR for Android and passthrough for Quest. Declare `horizonos.permission.HEADSET_CAMERA` in the Android manifest and request it at runtime.
-3. Add `ChArUcoTrackingAppCoordinator`. Assign `ChArUcoMarkerTracking`, `ArUcoMarkerTracking`, the passthrough camera and an empty GameObject for **Ar Object**.
-4. Set your Fusion App ID in **PhotonAppSettings**. Include `Assembly-CSharp` in **Assemblies to Weave**. If the relay prefab is missing, run **Tools → TryAR → Rebuild Fusion Motion Relay Prefab**.
-5. Optionally assign a humanoid prefab to `RemoteAvatarVisualizer`. The default is a cube.
+```sh
+git clone https://github.com/aochen-jiao/Sequor-CHI27.git
+```
+
+1. In Unity Hub, open the cloned `Sequor-CHI27` folder. Wait for package import, then open **Sequor → Setup** and switch to **Android**.
+2. Import **OpenCV for Unity** from **Window → Package Manager → My Assets**. Keep the default folder. Examples are optional.
+3. In **Sequor → Setup**, download Fusion from Photon and import the full `.unitypackage`, including `PhotonLibs`. Wait for compilation, paste your **Fusion App ID**, then click **Save App ID**.
+4. Click **Open Sequor scene**. In **File → Build Profiles**, build the Android APK and install the same APK on both headsets. Allow camera, spatial data and body tracking access when prompted.
 
 ## Usage
 
 ### Set up both rooms
 
-1. Add the scene to the Android build profile and install the same APK on both headsets. Use the same Photon region and session.
-2. Align both ChArUco boards consistently. Use `DICT_4X4_50` with a 5 × 4 grid of 50 mm squares and 30 mm markers.
-3. Place 100 mm ArUco markers from the same dictionary in both rooms. Use IDs `0` and `1` for chairs, `2` for the table, `3` for the bin and `5` for the floor.
+1. Align both ChArUco boards consistently. Use `DICT_4X4_50` with a 5 × 4 grid of 50 mm squares and 30 mm markers.
+2. Place 100 mm ArUco markers from the same dictionary in both rooms. Use IDs `0` and `1` for chairs, `2` for the table, `3` for the bin and `5` for the floor.
 
 ### Start motion sharing
 
-1. Launch the app on each headset and face the board until calibration completes.
+1. Launch the app on both headsets in the same Photon region. Face the board and hold still for three seconds to calibrate.
 2. Press **B** to scan the floor and objects. Press **B** again to save the layout.
-3. Press **A** on both headsets to start sharing motion. Walk toward a marked object and check that the avatar approaches its counterpart in the other room. Press **A** again to stop.
+3. Press **A** on both headsets to start sharing motion. Walk toward a marked object and check that the avatar approaches its counterpart in the other room. Press **A** again to stop. Motion logs are saved locally on each headset.
 
 ### Optional inference test
 

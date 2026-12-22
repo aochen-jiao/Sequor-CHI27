@@ -1,3 +1,4 @@
+#if SEQUOR_SDK
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -10,13 +11,13 @@ namespace TryAR.Network.Editor
 {
     public static class AvaturnAnimationSetup
     {
-        private const string AvatarGlbPath = "Assets/Avaturn/Avatar.glb";
+        private const string AvatarGlbPath = "Assets/Avaturn/Avatar_Aochen.glb";
         private const string AnimationFolder = "Assets/Avaturn/Animation";
         private const string GeneratedFolder = "Assets/Avaturn/Generated";
         private const string GeneratedClipFolder = GeneratedFolder + "/Clips";
         private const string ControllerPath = GeneratedFolder + "/RemoteAvatarPose.controller";
-        private const string PrefabPath = GeneratedFolder + "/RemoteAvatar.prefab";
-        private const string HumanAvatarPath = GeneratedFolder + "/RemoteAvatar_Humanoid.asset";
+        private const string PrefabPath = GeneratedFolder + "/RemoteAvatar_Aochen.prefab";
+        private const string HumanAvatarPath = GeneratedFolder + "/RemoteAvatar_Aochen_Humanoid.asset";
         private const string PoseStateParameter = "PoseState";
 
         private static readonly (string StateName, int PoseValue, string AssetPath)[] PoseClips =
@@ -764,3 +765,4 @@ namespace TryAR.Network.Editor
         }
     }
 }
+#endif
